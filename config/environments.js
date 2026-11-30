@@ -10,7 +10,7 @@ const certificates = {
   zoolandingpageMx:
     "arn:aws:acm:us-east-1:765932874577:certificate/0412c449-7cbd-4d99-a565-25f26a1b6c17",
   zoositeAndSulanding:
-    "arn:aws:acm:us-east-1:765932874577:certificate/17f757f0-19bf-4e6d-b294-16f16092d8e6",
+    "arn:aws:acm:us-east-1:765932874577:certificate/3a075476-151a-4e5f-bd1d-94d954d5c213",
   lynxPardelleWildcard:
     "arn:aws:acm:us-east-1:765932874577:certificate/4b008cec-97a6-447e-bf2f-9165e435b363",
   erosBarajas:
