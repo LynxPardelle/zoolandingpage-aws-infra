@@ -250,7 +250,13 @@ const retiredZoolandingpageComMxAliases = [
   "pokeapi-demo.zoolandingpage.com.mx",
 ];
 
-const zoolandingpageMxProductionAliases = [];
+const zoolandingpageMxProductionAliases = [
+  "agentlab.zoolandingpage.com.mx",
+  "chatgpt.zoolandingpage.com.mx",
+  "codex.zoolandingpage.com.mx",
+  "chatgptdesktop.zoolandingpage.com.mx",
+  "ia-aprendizaje.zoolandingpage.com.mx",
+];
 
 const unresolvedEc2Aliases = [
   {
@@ -607,7 +613,12 @@ const environments = [
           aliasRecordGroups: [
             {
               ...hostedZones.zoolandingpageComMx,
-              domainNames: ["zoolandingpage.com.mx", ...zoolandingpageMxProductionAliases],
+              domainNames: ["zoolandingpage.com.mx"],
+            },
+            {
+              ...hostedZones.zoolandingpageComMx,
+              domainNames: zoolandingpageMxProductionAliases,
+              nativeCreateOnly: true,
             },
           ],
         },
