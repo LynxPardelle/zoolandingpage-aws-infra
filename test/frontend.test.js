@@ -1166,6 +1166,49 @@ test("FrontendStack does not create a retained production SSR log group that can
   template.resourceCountIs("AWS::Lambda::Function", 1);
 });
 
+test("Agent Lab uses the shared production distribution with ten independent, retained DNS records", () => {
+  const production = environments.find((env) => env.name === "production");
+  const door = production.frontendHosting.frontDoors.find((item) => item.id === "zoolandingpage-mx");
+  const primary = "zoolandingpage.com.mx";
+  const names = ["agentlab", "chatgpt", "codex", "chatgptdesktop", "ia-aprendizaje"].map((s) => s + "." + primary);
+  assert.deepEqual(door.alternateDomainNames, names);
+  assert.deepEqual(door.aliasRecordGroups[0].domainNames, [primary]);
+  assert.equal(Boolean(door.redirectAlternateDomainNamesToPrimary), false);
+  const environment = {
+    ...testEnvironment,
+    name: "production",
+    removalPolicy: "retain",
+    frontendHosting: {
+      ...testEnvironment.frontendHosting,
+      releaseId: "test-release",
+      manifestKey: "frontend/angular-ssr/production/releases/test-release/manifest.json",
+      staticPrefix: "frontend/angular-ssr/production/releases/test-release/browser",
+      serverBundleKey: "frontend/angular-ssr/production/releases/test-release/server/ssr-handler.zip",
+      route53RecordsEnabled: true,
+      frontDoors: [{ ...door, customDomainNamesEnabled: true, auditHostHint: undefined }],
+    },
+  };
+  const stack = new FrontendStack(new cdk.App(), "TestGuideStack", {
+    env: { account: environment.account, region: environment.region }, environment,
+  });
+  const template = Template.fromStack(stack);
+  const [[id, distribution]] = Object.entries(template.findResources("AWS::CloudFront::Distribution"));
+  assert.deepEqual(distribution.Properties.DistributionConfig.Aliases, [primary, ...names]);
+  template.resourceCountIs("Custom::ZoolandingFrontendAliasRecords", 1);
+  template.resourceCountIs("AWS::Route53::RecordSet", 10);
+  for (const name of names) {
+    for (const type of ["A", "AAAA"]) {
+      template.hasResource("AWS::Route53::RecordSet", {
+        DeletionPolicy: "Retain", UpdateReplacePolicy: "Retain",
+        Properties: {
+          Name: name + ".", Type: type, HostedZoneId: door.aliasRecordGroups[0].hostedZoneId,
+          AliasTarget: { DNSName: { "Fn::GetAtt": [id, "DomainName"] }, EvaluateTargetHealth: false },
+        },
+      });
+    }
+  }
+});
+
 test("production front doors exclude retired zoolandingpage.com.mx aliases", () => {
   const production = environments.find((environment) => environment.name === "production");
   assert.ok(production);
