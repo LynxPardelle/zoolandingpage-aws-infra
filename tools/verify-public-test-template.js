@@ -80,6 +80,7 @@ function releaseSelectors(template, currentReleaseId) {
     || !validReleaseId(privateRelease)
     || privateSsr.Code?.S3Key !== `${RELEASE_PREFIX}${privateRelease}${SERVER_SUFFIX}`
     || !isDeepStrictEqual(privateCloudfront?.Aliases, [PRIVATE_ALIAS])
+    || privateCloudfront.Enabled !== false
     || !Array.isArray(privateCloudfront.Origins)
     || privateCloudfront.Origins.filter(origin => origin?.OriginPath === `/${RELEASE_PREFIX}${privateRelease}`).length !== 1) fail();
 

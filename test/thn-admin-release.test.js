@@ -126,7 +126,7 @@ test("ACM selection reads only the exact immutable TEST stack and admin distribu
     stackName: "ZoolandingTest-Zoolandingpage-test-Frontend", templateFile: "test.template.json" } };
   const assembly = { artifacts: { stack: entry } };
   const template = { Resources: { Admin: { Type: "AWS::CloudFront::Distribution", Properties: { DistributionConfig: {
-    Aliases: ["admin-test.thehairnarrative.com"], ViewerCertificate: { AcmCertificateArn: arn } } } } } };
+    Enabled: false, Aliases: ["admin-test.thehairnarrative.com"], ViewerCertificate: { AcmCertificateArn: arn } } } } } };
   const read = file => { assert.equal(file, "test.template.json"); return template; };
   assert.equal(consumer.adminCertificateFromAssembly(assembly, read), arn);
   for (const invalid of [{ artifacts: {} }, { artifacts: { a: entry, b: entry } },
@@ -135,6 +135,9 @@ test("ACM selection reads only the exact immutable TEST stack and admin distribu
     assert.throws(() => consumer.adminCertificateFromAssembly(invalid, read), /thn_admin_release_invalid/);
   }
   assert.throws(() => consumer.adminCertificateFromAssembly(assembly, () => ({ Resources: {} })), /thn_admin_release_invalid/);
+  const enabled = structuredClone(template);
+  enabled.Resources.Admin.Properties.DistributionConfig.Enabled = true;
+  assert.throws(() => consumer.adminCertificateFromAssembly(assembly, () => enabled), /thn_admin_release_invalid/);
   const extra = structuredClone(template);
   extra.Resources.Admin.Properties.DistributionConfig.Aliases.push("thehairnarrative.com");
   assert.throws(() => consumer.adminCertificateFromAssembly(assembly, () => extra), /thn_admin_release_invalid/);
@@ -208,7 +211,7 @@ test("final transported assembly gate measures UTF-8 bytes and total cache behav
     stackName: "ZoolandingTest-Zoolandingpage-test-Frontend", templateFile: "test.template.json" } } } };
   const template = { Resources: { Edge: { Type: "AWS::CloudFront::Function", Properties: { FunctionCode: "a".repeat(10240) } },
     Admin: { Type: "AWS::CloudFront::Distribution", Properties: { DistributionConfig: {
-      Aliases: ["admin-test.thehairnarrative.com"], CacheBehaviors: Array.from({ length: 49 }, () => ({})),
+      Enabled: false, Aliases: ["admin-test.thehairnarrative.com"], CacheBehaviors: Array.from({ length: 49 }, () => ({})),
       DefaultCacheBehavior: { FunctionAssociations: [{ EventType: "viewer-request", FunctionARN: { "Fn::GetAtt": ["Edge", "FunctionARN"] } }] },
     } } } } };
   assert.deepEqual(consumer.verifyAdminAssemblyQuotas(assembly, () => template), { functionBytes: 10240, orderedBehaviors: 49 });
@@ -244,7 +247,7 @@ test("release CLI attests ACM and immutable S3 metadata read-only; failure preve
     ThnAdminTestCertificate: retained,
     Edge: { Type: "AWS::CloudFront::Function", Properties: { FunctionCode: "function handler(e){return e.request;}" } }, Admin: {
     Type: "AWS::CloudFront::Distribution", Properties: { DistributionConfig: {
-      Aliases: ["admin-test.thehairnarrative.com"], ViewerCertificate: { AcmCertificateArn: arn },
+      Enabled: false, Aliases: ["admin-test.thehairnarrative.com"], ViewerCertificate: { AcmCertificateArn: arn },
       CacheBehaviors: [], DefaultCacheBehavior: { FunctionAssociations: [{ EventType: "viewer-request", FunctionARN: { "Fn::GetAtt": ["Edge", "FunctionARN"] } }] },
     } },
   } } };
