@@ -164,7 +164,8 @@ function buildThnPublicProductionFrontDoor(source = process.env) {
     domainName: thnPublicProductionHost,
     alternateDomainNames: [],
     customDomainNamesEnabled: true,
-    route53RecordsEnabled: recordsEnabled,
+    // The public zone is hosted externally. Legacy flags must never restore a writer.
+    route53RecordsEnabled: false,
     route53RecordManagement: "create-only",
     certificateArn,
     aliasRecordGroups: [{
@@ -398,9 +399,8 @@ function buildThnAdminTestFrontDoor(
     certificateDomainName: adminHost,
     certificateVerification: "exact-cn-san-preflight-required",
     minimumProtocolVersion: "TLSv1.2_2021",
-    route53RecordsEnabled: parseBooleanFlag(
-      source[`FRONTEND_${profileEnvironment.toUpperCase()}_THN_ADMIN_ROUTE53_RECORDS_ENABLED`]
-    ),
+    // Keep the original zone metadata for ACM identity checks only.
+    route53RecordsEnabled: false,
     route53RecordManagement: "create-only",
     aliasRecordGroups: [
       {

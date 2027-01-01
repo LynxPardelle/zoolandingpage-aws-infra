@@ -14,6 +14,11 @@ test("production public visual projection updates sealed code/release/static ori
 test("private initial projection accepts only scoped new resources and preserved retained certificate",()=>{
  const b=old(),d=structuredClone(b);d.Resources.FrontendThnAdminSsrFunction874373CC={Type:"AWS::Lambda::Function",Properties:{FunctionName:"zoolandingpage-production-frontend-thn-admin-ssr",Environment:{Variables:{THN_DEPLOYMENT_ENVIRONMENT:"production"}},Code:{S3Bucket:"zoolandingpage-production-frontend-artifacts-765932874577",S3Key:"frontend/angular-ssr/production/releases/new/server/ssr-handler.zip"}}};d.Resources.FrontendDistributionThehairnarrativeAdminProductionF99395A3={Type:"AWS::CloudFront::Distribution",Properties:{DistributionConfig:{Aliases:["admin.thehairnarrative.com"],ViewerCertificate:{AcmCertificateArn:"arn:aws:acm:us-east-1:765932874577:certificate/11111111-1111-1111-1111-111111111111"},Origins:[]}}};d.Resources.UnexpectedNew={Type:"AWS::DynamoDB::Table"};
  const p=api().projectPrivateFrontdoor(b,d,"new");assert.equal(p.Resources.UnexpectedNew,undefined);assert.deepEqual(p.Resources.Untouched,b.Resources.Untouched);
+ for (const id of ["ThnProductionAdminAliasA0ABCDEF01", "FrontendAliasUpsertThehairnarrativePublicLegacy"]) {
+  const stale = structuredClone(d);
+  stale.Resources[id] = { Type: "AWS::Route53::RecordSet" };
+  assert.throws(() => api().projectPrivateFrontdoor(b, stale, "new"), /production_private_projection_invalid/);
+ }
  const wrong=structuredClone(d);wrong.Resources.FrontendThnAdminSsrFunction874373CC.Properties.Environment.Variables.THN_DEPLOYMENT_ENVIRONMENT="test";assert.throws(()=>api().projectPrivateFrontdoor(b,wrong,"new"),/production_private_projection_invalid/);
 });
 
