@@ -103,6 +103,24 @@ const reviewOptions = {
   adminRouteAssociationApproved: true,
 };
 
+test("TEST rejects retired THN DNS writers and their IAM policies even with both approvals", () => {
+  const { reviewChangeSet } = require(reviewerPath);
+  const aliasId = "FrontendAliasUpsertThehairnarrativeAdminTestThehairnarrativeComD6748622";
+  for (const [LogicalResourceId, ResourceType] of [
+    [aliasId, "Custom::ZoolandingFrontendAliasRecords"],
+    [aliasId + "CustomResourcePolicy12345678", "AWS::IAM::Policy"],
+    ["RecordABCDEF12", "AWS::Route53::RecordSet"],
+  ]) {
+    const payload = changeSet([{ Action: "Add", LogicalResourceId, ResourceType,
+      AfterContext: JSON.stringify({ Properties: { Name: "admin-test.thehairnarrative.com." } }) }]);
+    for (const approved of [true, false]) {
+      assert.throws(() => reviewChangeSet(payload, {
+        ...reviewOptions, adminInfrastructureApproved: approved, adminRouteAssociationApproved: approved,
+      }), /external_thn_dns_change_forbidden/);
+    }
+  }
+});
+
 function metadataOnlyFixture() {
   const lambda = {
     Properties: { Runtime: "nodejs22.x", Handler: "index.handler", Code: { S3Key: "unchanged.zip" } },

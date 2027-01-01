@@ -16,8 +16,6 @@ const ADMIN_INFRASTRUCTURE_RULES = [
   [/^FrontendViewerHostHeaderFunctionThehairnarrativeAdminTest[A-F0-9]+$/, "AWS::CloudFront::Function"],
   [/^FrontendResponseHeadersPolicyThehairnarrativeAdminTest[A-F0-9]+$/, "AWS::CloudFront::ResponseHeadersPolicy"],
   [/^FrontendDistributionThehairnarrativeAdminTest[A-F0-9]+$/, "AWS::CloudFront::Distribution"],
-  [/^FrontendAliasUpsertThehairnarrativeAdminTest[A-Za-z0-9]+$/, "Custom::ZoolandingFrontendAliasRecords"],
-  [/^FrontendAliasUpsertThehairnarrativeAdminTest[A-Za-z0-9]+CustomResourcePolicy[A-F0-9]+$/, "AWS::IAM::Policy"],
   [/^FrontendDistributionDomainParameterThehairnarrativeAdminTest[A-F0-9]+$/, "AWS::SSM::Parameter"],
   [/^FrontendDistributionThehairnarrativeAdminTestOrigin1FunctionUrlOriginAccessControl[A-F0-9]+$/, "AWS::CloudFront::OriginAccessControl"],
 ];
@@ -487,6 +485,11 @@ function reviewChangeSet(changeSet, options) {
     const action = requireString(resource.Action, "change_set_action_invalid");
     const logicalId = requireString(resource.LogicalResourceId, "logical_resource_id_invalid");
     const resourceType = requireString(resource.ResourceType, "resource_type_invalid");
+    if (/^(FrontendAliasUpsertThehairnarrative|ThnProductionAdminAlias)/i.test(logicalId)
+      || (["Custom::ZoolandingFrontendAliasRecords", "AWS::Route53::RecordSet", "AWS::Route53::RecordSetGroup"].includes(resourceType)
+        && /thehairnarrative\.com/i.test(JSON.stringify(resource)))) {
+      throw new ChangeSetReviewError("external_thn_dns_change_forbidden");
+    }
     const replacement = resource.Replacement;
     const isCdkAnalyticsMetadata = logicalId === "CDKMetadata"
       && resourceType === "AWS::CDK::Metadata";

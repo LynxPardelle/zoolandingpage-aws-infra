@@ -5,7 +5,7 @@ const same=(a,b)=>canonical(a)===canonical(b),fail=c=>{throw new Error(c);};
 const privateTypes=new Map([
  ["FrontendThnAdminSsrLogGroup25C7E89D","AWS::Logs::LogGroup"],["FrontendThnAdminSsrFunctionServiceRole633F1E33","AWS::IAM::Role"],["FrontendThnAdminSsrFunction874373CC","AWS::Lambda::Function"],["FrontendThnAdminSsrFunctionFunctionUrlA847D4A7","AWS::Lambda::Url"],["FrontendThnAdminSsrFunctionAllowCloudFrontInvokeFunctionUrlThehairnarrativeAdminProductionB8136A3A","AWS::Lambda::Permission"],["FrontendThnAdminSsrFunctionAllowCloudFrontInvokeFunctionThehairnarrativeAdminProduction8A0AB701","AWS::Lambda::Permission"],["FrontendViewerHostHeaderFunctionThehairnarrativeAdminProduction1D25C5CB","AWS::CloudFront::Function"],["FrontendResponseHeadersPolicyThehairnarrativeAdminProductionB0DBB124","AWS::CloudFront::ResponseHeadersPolicy"],["FrontendDistributionThehairnarrativeAdminProductionOrigin1FunctionUrlOriginAccessControl025A6E7B","AWS::CloudFront::OriginAccessControl"],["FrontendDistributionThehairnarrativeAdminProductionF99395A3","AWS::CloudFront::Distribution"],["FrontendDistributionDomainParameterThehairnarrativeAdminProduction2FBFA4CE","AWS::SSM::Parameter"]
 ]);
-function privateResource(id,r){return privateTypes.get(id)===r.Type || (/^FrontendDistributionThehairnarrativeAdminProductionOrigin1InvokeFromApiFor[A-Za-z0-9]+[A-F0-9]{8}$/.test(id)&&r.Type==="AWS::Lambda::Permission") || (/^ThnProductionAdminAlias(?:A0|AAAA1)[A-F0-9]{8}$/.test(id)&&r.Type==="AWS::Route53::RecordSet");}
+function privateResource(id,r){return privateTypes.get(id)===r.Type || (/^FrontendDistributionThehairnarrativeAdminProductionOrigin1InvokeFromApiFor[A-Za-z0-9]+[A-F0-9]{8}$/.test(id)&&r.Type==="AWS::Lambda::Permission");}
 const release=x=>typeof x==="string"&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(x)&&!x.includes("..");
 function ownedArtifactBucket(template,value){
  if(value==="zoolandingpage-production-frontend-artifacts-765932874577")return true;
@@ -15,11 +15,11 @@ function ownedArtifactBucket(template,value){
 function projectPrivateFrontdoor(before,desired,releaseId){
  const bad=()=>fail("production_private_projection_invalid");
  if(!release(releaseId)||!before?.Resources||!desired?.Resources||!same(before.Resources.ThnAdminProductionCertificate,desired.Resources.ThnAdminProductionCertificate)||!before.Resources.ThnAdminProductionCertificate)bad();
+ if(Object.keys(desired.Resources).some(id=>/^(ThnProductionAdminAlias|FrontendAliasUpsertThehairnarrative)/i.test(id)))bad();
  const result=structuredClone(before),entries=Object.entries(desired.Resources).filter(([id,r])=>privateResource(id,r));
  const fn=entries.filter(([,r])=>r.Type==="AWS::Lambda::Function"),dist=entries.filter(([,r])=>r.Type==="AWS::CloudFront::Distribution");
  if(fn.length!==1||dist.length!==1||fn[0][1].Properties.FunctionName!=="zoolandingpage-production-frontend-thn-admin-ssr"||fn[0][1].Properties.Environment?.Variables?.THN_DEPLOYMENT_ENVIRONMENT!=="production"||!ownedArtifactBucket(desired,fn[0][1].Properties.Code?.S3Bucket)||fn[0][1].Properties.Code?.S3Key!==`frontend/angular-ssr/production/releases/${releaseId}/server/ssr-handler.zip`||!same(dist[0][1].Properties.DistributionConfig.Aliases,["admin.thehairnarrative.com"]))bad();
  for(const [id,r] of entries){
-  if(r.Type==="AWS::Route53::RecordSet"&&(r.Properties.Name!=="admin.thehairnarrative.com."||r.Properties.HostedZoneId!=="Z08032292DKYZ4QGCIZDR"||!["A","AAAA"].includes(r.Properties.Type)||r.DeletionPolicy!=="Retain"||r.UpdateReplacePolicy!=="Retain"))bad();
   result.Resources[id]=structuredClone(r);
  }
  const param=desired.Parameters?.ThnAdminAuthAdminOriginVerifySecret;

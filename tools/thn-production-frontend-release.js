@@ -20,14 +20,14 @@ function prepareFrontend(input,destination){
  // These values are source inputs to CDK, never a browser environment selector.
  process.env.FRONTEND_PRODUCTION_RELEASE_ID=input.purpose==="private-frontdoor"?input.publicReleaseId:input.selection.metadata.releaseId;
  process.env.FRONTEND_PRODUCTION_THN_PUBLIC_ORIGIN_ENABLED="true";
- process.env.FRONTEND_PRODUCTION_THN_PUBLIC_ROUTE53_RECORDS_ENABLED="true";
+ process.env.FRONTEND_PRODUCTION_THN_PUBLIC_ROUTE53_RECORDS_ENABLED="false";
  process.env.FRONTEND_PRODUCTION_THN_PUBLIC_CERTIFICATE_ARN="arn:aws:acm:us-east-1:765932874577:certificate/fdabc4b5-dc47-479b-abc4-ae601b80b63c";
  process.env.FRONTEND_PRODUCTION_CUSTOM_DOMAIN_NAMES_ENABLED="true";
  // The public visual release must match the already active ZooBeriah aliases.
  // Projection still rejects any alias mismatch and clones the live template.
  if(input.purpose==="public-visual")process.env.FRONTEND_PRODUCTION_ZOOBERIAH_PHASE="aliases";
  process.env.FRONTEND_PRODUCTION_THN_ADMIN_ORIGIN_ENABLED=input.purpose==="private-frontdoor"?"true":"false";
- process.env.FRONTEND_PRODUCTION_THN_ADMIN_ROUTE53_RECORDS_ENABLED=input.purpose==="private-frontdoor"?"true":"false";
+ process.env.FRONTEND_PRODUCTION_THN_ADMIN_ROUTE53_RECORDS_ENABLED="false";
  if(input.purpose==="private-frontdoor"){
   process.env.FRONTEND_PRODUCTION_THN_ADMIN_CERTIFICATE_ARN=input.certificateArn;
   process.env.FRONTEND_PRODUCTION_THN_ADMIN_HOSTED_ZONE_ID="Z08032292DKYZ4QGCIZDR";
