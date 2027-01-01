@@ -32,7 +32,7 @@ function lambda(name, id) {
 
 function cloudfront(alias, origins) {
   return { Type: "AWS::CloudFront::Distribution", Properties: {
-    DistributionConfig: { Aliases: [alias], Origins: origins, Enabled: true },
+    DistributionConfig: { Aliases: [alias], Origins: origins, Enabled: alias !== "admin-test.thehairnarrative.com" },
   } };
 }
 
@@ -103,6 +103,7 @@ test("rejects public release drift, foreign paths, wrong public aliases and a mi
     t => { t.Resources[distribution].Properties.DistributionConfig.Origins[1].OriginPath = "/wrong"; },
     t => { t.Resources[releaseParameter].Properties.Value = privateReleaseId; },
     t => { t.Resources[privateSsr].Properties.Environment.Variables.ZLP_RELEASE_ID = "broken"; },
+    t => { t.Resources[privateDistribution].Properties.DistributionConfig.Enabled = true; },
     t => { t.Outputs.FrontendReleaseId.Value = privateReleaseId; },
   ]) {
     const live = fixture(currentReleaseId);
