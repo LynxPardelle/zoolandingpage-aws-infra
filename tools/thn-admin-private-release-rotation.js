@@ -125,6 +125,7 @@ function projectPrivateReleaseTemplate(desired, live, selection) {
     verifyUnchangedOrHistoricalQueryFence(queryOnly, live);
 
     stage = "static_rotation";
+    if (candidate.Resources[DISTRIBUTION_ID]?.Properties?.DistributionConfig?.Enabled !== false) fail();
     const staticOnly = structuredClone(candidate);
     staticOnly.Resources[SSR_ID] = structuredClone(oldSsr);
     if (!adminRelease.verifyExactAdminStaticRotationDiff(staticOnly, live, selected)) fail();

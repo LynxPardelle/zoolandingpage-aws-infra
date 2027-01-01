@@ -12,6 +12,16 @@ function ownedArtifactBucket(template,value){
  if(value&&typeof value.Ref==="string"&&Object.keys(value).length===1){const resource=template.Resources[value.Ref];return resource?.Type==="AWS::S3::Bucket"&&resource.Properties?.BucketName==="zoolandingpage-production-frontend-artifacts-765932874577";}
  return false;
 }
+// A scoped release must never reactivate a retired distribution or change
+// another site's delivery. Reconcile stale baselines separately.
+function verifyRetiredFrontdoors(template, bad) {
+ for (const resource of Object.values(template.Resources)) {
+  if (resource.Type !== "AWS::CloudFront::Distribution") continue;
+  const config = resource.Properties.DistributionConfig;
+  if (config.Aliases?.some(host => ["thehairnarrative.com", "admin.thehairnarrative.com"].includes(host))
+    && (config.Enabled !== false || config.Aliases.length !== 1)) bad();
+ }
+}
 function projectPrivateFrontdoor(before,desired,releaseId){
  const bad=()=>fail("production_private_projection_invalid");
  if(!release(releaseId)||!before?.Resources||!desired?.Resources||!same(before.Resources.ThnAdminProductionCertificate,desired.Resources.ThnAdminProductionCertificate)||!before.Resources.ThnAdminProductionCertificate)bad();
@@ -24,6 +34,7 @@ function projectPrivateFrontdoor(before,desired,releaseId){
  }
  const param=desired.Parameters?.ThnAdminAuthAdminOriginVerifySecret;
  if(param){if(param.NoEcho!==true||param.Default!==undefined||param.AllowedPattern!=="^[A-Za-z0-9_-]{43}$")bad();result.Parameters={...result.Parameters,ThnAdminAuthAdminOriginVerifySecret:structuredClone(param)};}
+ verifyRetiredFrontdoors(result, bad);
  return result;
 }
 function projectPublicVisual(before,desired,releaseId){
@@ -58,6 +69,7 @@ function projectPublicVisual(before,desired,releaseId){
   }
  }
  if(!publicSeen)bad();if(result.Outputs?.FrontendReleaseId)result.Outputs.FrontendReleaseId.Value=releaseId;
+ verifyRetiredFrontdoors(result, bad);
  return result;
 }
 function reviewFrontendChanges(before,candidate,description){

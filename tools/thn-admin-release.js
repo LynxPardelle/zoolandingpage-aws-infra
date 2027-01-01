@@ -157,7 +157,7 @@ function adminTemplateFromAssembly(assembly, readTemplate) {
     && item.Properties?.DistributionConfig?.Aliases?.includes("admin-test.thehairnarrative.com"));
   if (distributions.length !== 1) fail();
   const config = distributions[0].Properties.DistributionConfig;
-  if (!same(config.Aliases, ["admin-test.thehairnarrative.com"])) fail();
+  if (config.Enabled !== false || !same(config.Aliases, ["admin-test.thehairnarrative.com"])) fail();
   return { template, config };
 }
 
