@@ -63,5 +63,7 @@ test("production admin positive synth keeps exact production origins and server-
  if(process.env.THN_SYNTH_FIXTURE_OUTPUT) require("node:fs").writeFileSync(process.env.THN_SYNTH_FIXTURE_OUTPUT,JSON.stringify(t,null,2));
  assert.equal(fn.Properties.Environment.Variables.THN_DEPLOYMENT_ENVIRONMENT,"production");assert.equal(fn.Properties.Environment.Variables.ZLP_RUNTIME_ENV,"production");assert.ok(t.Resources.ThnAdminProductionCertificate);
  assert.equal(t.Resources.ThnAdminProductionCertificate.DeletionPolicy,"Retain");
- const records=Object.values(t.Resources).filter(r=>r.Type==="AWS::Route53::RecordSet");assert.equal(records.length,2);assert.ok(records.every(r=>r.DeletionPolicy==="Retain"&&r.Properties.Name==="admin.thehairnarrative.com."));
+ assert.equal(door.route53RecordsEnabled,false);
+ assert.equal(Object.values(t.Resources).some(r=>["AWS::Route53::RecordSet","Custom::ZoolandingFrontendAliasRecords"].includes(r.Type)),false);
+ assert.equal(Object.keys(t.Resources).some(id=>id.startsWith("ThnProductionAdminAlias")),false);
 });

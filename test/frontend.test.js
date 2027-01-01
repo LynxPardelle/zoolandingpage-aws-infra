@@ -1321,7 +1321,7 @@ test("Zooberiah alias phase attaches TLS names but cannot mutate Route53", () =>
   );
 });
 
-test("THN public production front door requires an exact certificate and explicit DNS activation", () => {
+test("THN public production keeps the certificate and alias without Route 53 writers", () => {
   const certificateArn = "arn:aws:acm:us-east-1:765932874577:certificate/11111111-2222-3333-4444-555555555555";
   assert.equal(buildThnPublicProductionFrontDoor({}), null);
   assert.throws(() => buildThnPublicProductionFrontDoor({
@@ -1351,7 +1351,7 @@ test("THN public production front door requires an exact certificate and explici
     FRONTEND_PRODUCTION_THN_PUBLIC_CERTIFICATE_ARN: certificateArn,
     FRONTEND_PRODUCTION_THN_PUBLIC_ROUTE53_RECORDS_ENABLED: "true",
   });
-  assert.equal(withDns.route53RecordsEnabled, true);
+  assert.equal(withDns.route53RecordsEnabled, false);
   const app = new cdk.App();
   const stack = new FrontendStack(app, "ThnPublicProductionFrontDoorFixture", {
     env: { account: testEnvironment.account, region: testEnvironment.region },
@@ -1364,7 +1364,9 @@ test("THN public production front door requires an exact certificate and explici
         releaseId: "thn-public-fixture",
         staticPrefix: "frontend/angular-ssr/production/releases/thn-public-fixture/browser",
         serverBundleKey: "frontend/angular-ssr/production/releases/thn-public-fixture/server/ssr-handler.zip",
-        frontDoors: [withDns],
+        // Simulate a stale release that still forces the old write path.
+        route53RecordsEnabled: true,
+        frontDoors: [{ ...withDns, route53RecordsEnabled: true }],
       },
     },
   });
@@ -1372,12 +1374,12 @@ test("THN public production front door requires an exact certificate and explici
   template.hasResourceProperties("AWS::CloudFront::Distribution", {
     DistributionConfig: Match.objectLike({ Aliases: ["thehairnarrative.com"] }),
   });
-  const records = template.findResources("Custom::ZoolandingFrontendAliasRecords");
-  assert.equal(Object.keys(records).length, 1);
-  const createParts = Object.values(records)[0].Properties.Create["Fn::Join"][1];
-  const createRequest = createParts.filter((part) => typeof part === "string").join("");
-  assert.equal((createRequest.match(/"Action":"CREATE"/g) || []).length, 2);
-  assert.equal((createRequest.match(/"Name":"thehairnarrative.com\."/g) || []).length, 2);
+  template.resourceCountIs("Custom::ZoolandingFrontendAliasRecords", 0);
+  template.resourceCountIs("AWS::Route53::RecordSet", 0);
+  assert.doesNotMatch(JSON.stringify(template.toJSON()), /FrontendAliasUpsertThehairnarrative/);
+  template.hasResourceProperties("AWS::CloudFront::Distribution", {
+    DistributionConfig: Match.objectLike({ ViewerCertificate: Match.objectLike({ AcmCertificateArn: certificateArn }) }),
+  });
 });
 
 test("production frontend stack creates guarded alias operations OIDC role", () => {
@@ -1540,7 +1542,7 @@ test("THN admin front door stays disabled until every explicit TEST input is pre
   assert.equal(frontDoor.domainName, THN_ADMIN_HOST);
   assert.equal(frontDoor.certificateDomainName, THN_ADMIN_HOST);
   assert.deepEqual(frontDoor.alternateDomainNames, []);
-  assert.equal(frontDoor.route53RecordsEnabled, true);
+  assert.equal(frontDoor.route53RecordsEnabled, false);
   assert.deepEqual(frontDoor.aliasRecordGroups, [
     {
       hostedZoneName: "thehairnarrative.com",
@@ -2252,21 +2254,12 @@ test("THN admin distribution has exact TLS, HTTPS, and host-only HSTS controls",
   assert.equal(hsts.Override, true);
 });
 
-test("THN admin Route53 operation creates only its exact TEST A and AAAA aliases", () => {
+test("THN TEST admin cannot recreate the former Route 53 writer or its IAM policy", () => {
   const template = synthesizeThnAdminFixture();
-  const resources = template.findResources("Custom::ZoolandingFrontendAliasRecords");
-  const thnResource = Object.values(resources).find((resource) =>
-    JSON.stringify(resource.Properties).includes(THN_ADMIN_HOST)
+  const writers = Object.entries(template.toJSON().Resources).filter(([id, resource]) =>
+    /^FrontendAliasUpsertThehairnarrative/i.test(id)
+    || (["Custom::ZoolandingFrontendAliasRecords", "AWS::Route53::RecordSet", "AWS::IAM::Policy"].includes(resource.Type)
+      && JSON.stringify(resource.Properties).includes("ZTHNFIXTURE"))
   );
-  assert.ok(thnResource);
-  const payload = JSON.stringify(thnResource.Properties);
-  assert.match(payload, /ZTHNFIXTURE/);
-  assert.match(payload, /admin-test\.thehairnarrative\.com\./);
-  assert.ok(payload.includes('\\"Type\\":\\"A\\"'));
-  assert.ok(payload.includes('\\"Type\\":\\"AAAA\\"'));
-  assert.ok(payload.includes('\\"Action\\":\\"CREATE\\"'));
-  assert.equal(payload.includes('\\"Action\\":\\"UPSERT\\"'), false);
-  assert.equal(Object.hasOwn(thnResource.Properties, "Update"), false);
-  assert.doesNotMatch(payload, /test\.zoolandingpage\.com\.mx/);
-  assert.doesNotMatch(payload, /production/i);
+  assert.deepEqual(writers, []);
 });
