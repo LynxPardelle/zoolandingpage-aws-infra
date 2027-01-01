@@ -205,6 +205,7 @@ jobs:
             || payload.expected_aws_region !== process.env.EXPECTED_AWS_REGION
             || !['true', 'false'].includes(payload.thn_admin_origin_enabled)
             || !['true', 'false'].includes(payload.thn_admin_route53_enabled)
+            || (payload.thn_admin_origin_enabled === 'true' && payload.thn_admin_route53_enabled !== 'false')
             || typeof payload.frontend_release_id !== 'string'
             || payload.frontend_release_id.length === 0
             || !/^[a-f0-9]{64}$/.test(payload.thn_admin_certificate_sha256)
@@ -234,7 +235,7 @@ jobs:
           }
           if [ "$ADMIN_INFRASTRUCTURE_APPROVED" = "true" ]; then
             test "$THN_ADMIN_ORIGIN_ENABLED" = "true"
-            test "${{ steps.release.outputs.thn_admin_route53_enabled }}" = "true"
+            test "${{ steps.release.outputs.thn_admin_route53_enabled }}" = "false"
           fi
           if [ "$THN_ADMIN_ORIGIN_ENABLED" = "true" ]; then
             [[ "$THN_AUTH_ADMIN_ORIGIN_VERIFY_SECRET" =~ ^[A-Za-z0-9_-]{43}$ ]]
