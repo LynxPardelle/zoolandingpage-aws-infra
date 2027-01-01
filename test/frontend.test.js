@@ -1372,7 +1372,7 @@ test("THN public production keeps the certificate and alias without Route 53 wri
   });
   const template = Template.fromStack(stack);
   template.hasResourceProperties("AWS::CloudFront::Distribution", {
-    DistributionConfig: Match.objectLike({ Aliases: ["thehairnarrative.com"] }),
+    DistributionConfig: Match.objectLike({ Aliases: ["thehairnarrative.com"], Enabled: false }),
   });
   template.resourceCountIs("Custom::ZoolandingFrontendAliasRecords", 0);
   template.resourceCountIs("AWS::Route53::RecordSet", 0);
@@ -1876,6 +1876,26 @@ test("THN admin refuses a route inventory that exceeds the CloudFront Function q
     }),
     /exceeds the CloudFront Function 10 KiB code limit/
   );
+});
+
+test("a retired THN name cannot accidentally disable a shared distribution", () => {
+  const environment = releasedEnvironmentWithThnAdmin();
+  const [active] = environment.frontendHosting.frontDoors;
+  environment.frontendHosting.frontDoors = [{ ...active, alternateDomainNames: ["thehairnarrative.com"] }];
+  const app = new cdk.App();
+  assert.throws(() => new FrontendStack(app, "MixedAliasFixture", {
+    env: { account: environment.account, region: environment.region },
+    environment,
+  }), /cannot share aliases/);
+});
+
+test("only the retired THN distribution is disabled on the shared test stack", () => {
+  const stack = synthesizeThnAdminFixture();
+  const distributions = Object.values(stack.findResources("AWS::CloudFront::Distribution"));
+  assert.equal(distributions.length, 2);
+  assert.equal(distributionForAlias(stack, THN_ADMIN_HOST).Properties.DistributionConfig.Enabled, false);
+  const active = distributions.find(resource => !resource.Properties.DistributionConfig.Aliases?.includes(THN_ADMIN_HOST));
+  assert.equal(active.Properties.DistributionConfig.Enabled, true);
 });
 
 test("THN admin distribution does not inherit public static or v1 backend behaviors", () => {

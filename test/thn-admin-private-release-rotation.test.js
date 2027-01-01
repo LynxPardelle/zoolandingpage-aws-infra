@@ -97,6 +97,7 @@ function templates() {
     [FUNCTION_ID]: { Type: "AWS::CloudFront::Function", Properties: {
       Name: "zoolanding-test-admin-viewer", FunctionCode: code(liveRules, OLD_QUERY) } },
     [DISTRIBUTION_ID]: { Type: "AWS::CloudFront::Distribution", Properties: { DistributionConfig: {
+      Enabled: false,
       Aliases: ["admin-test.thehairnarrative.com"],
       Origins: [{ Id: "private-static", OriginPath: "/frontend/angular-ssr/test/releases/previous" },
         { Id: "api", OriginPath: "/Prod" }],
@@ -123,6 +124,15 @@ test("projects only the private release while keeping the deployed query policy"
   assert.ok(!candidate.Resources[FUNCTION_ID].Properties.FunctionCode.includes("articleLocale"));
   assert.equal(candidate.Resources[DISTRIBUTION_ID].Properties.DistributionConfig.Origins[0].OriginPath, `/${selected.originPrefix}`);
   assert.deepEqual(live.Resources[SSR_ID].Properties.Environment.Variables.ZLP_RELEASE_ID, "previous");
+});
+
+test("private release rotation rejects stale enabled THN templates", () => {
+  const { live, desired } = templates();
+  for (const template of [live, desired]) {
+    template.Resources[DISTRIBUTION_ID].Properties.DistributionConfig.Enabled = true;
+  }
+  assert.throws(() => subject.projectPrivateReleaseTemplate(desired, live, selected),
+    /private_release_template_invalid_static_rotation/);
 });
 
 test("rotates assets after Query Fence is deployed without changing its policy", () => {

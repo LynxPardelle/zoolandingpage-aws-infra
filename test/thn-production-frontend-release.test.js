@@ -81,7 +81,15 @@ test("production compiler generates a scoped private candidate from closed sourc
  const {productionFixture}=require("./fixtures/thn-production-selection"),f=productionFixture(),dir=fs.mkdtempSync(path.join(os.tmpdir(),"thn-production-compile-"));
  try{const result=api.prepareFrontend(f.input,dir),desired=JSON.parse(fs.readFileSync(path.join(dir,"desired-template.json")));assert.match(result.desiredTemplateSha256,/^[a-f0-9]{64}$/);
  const project=require("../tools/thn-production-frontend-projection"),before=structuredClone(desired);for(const [id,r] of Object.entries(before.Resources))if(project.privateResource(id,r))delete before.Resources[id];
- const projected=project.projectPrivateFrontdoor(before,desired,f.input.selection.metadata.releaseId);assert.ok(projected.Resources.FrontendThnAdminSsrFunction874373CC);assert.equal(desired.Resources.FrontendThnAdminSsrFunction874373CC.Properties.Environment.Variables.THN_DEPLOYMENT_ENVIRONMENT,"production");assert.deepEqual(desired.Resources.FrontendDistributionThehairnarrativeAdminProductionF99395A3.Properties.DistributionConfig.Aliases,["admin.thehairnarrative.com"]);assert.throws(()=>api.validateInput({...f.input,purpose:"production-all"}),/production_frontend_input_invalid/);}finally{fs.rmSync(dir,{recursive:true});}
+ const projected=project.projectPrivateFrontdoor(before,desired,f.input.selection.metadata.releaseId);
+ for (const template of [desired, projected]) {
+  const distributions = Object.values(template.Resources).filter(r => r.Type === "AWS::CloudFront::Distribution");
+  const disabled = distributions.filter(r => r.Properties.DistributionConfig.Enabled === false);
+  assert.deepEqual(disabled.flatMap(r => r.Properties.DistributionConfig.Aliases).sort(),
+   ["admin.thehairnarrative.com", "thehairnarrative.com"]);
+  assert.ok(distributions.some(r => r.Properties.DistributionConfig.Enabled === true));
+ }
+ assert.ok(projected.Resources.FrontendThnAdminSsrFunction874373CC);assert.equal(desired.Resources.FrontendThnAdminSsrFunction874373CC.Properties.Environment.Variables.THN_DEPLOYMENT_ENVIRONMENT,"production");assert.deepEqual(desired.Resources.FrontendDistributionThehairnarrativeAdminProductionF99395A3.Properties.DistributionConfig.Aliases,["admin.thehairnarrative.com"]);assert.throws(()=>api.validateInput({...f.input,purpose:"production-all"}),/production_frontend_input_invalid/);}finally{fs.rmSync(dir,{recursive:true});}
 });
 test("published proof reads exact versioned production package plus public bytes and rejects a mismatched browser asset",async()=>{
  const f=require("./fixtures/thn-production-selection").productionFixture(),dir=fs.mkdtempSync(path.join(os.tmpdir(),"thn-published-test-"));let corrupt=false;
