@@ -69,7 +69,7 @@ async function publishedProof(call,input,dir){
  return {assets,browserSha256:sha(canonical(browser)),codeVersionId:code.versionId,codeSha256:codeSha};
 }
 function selectedBaseline(call,input){
- const baseline=certificate.readProductionBaseline(call,{certificateAbsent:false,adminMustAbsent:false});
+ const baseline=certificate.readProductionBaseline(call,{certificateAbsent:false,adminMustAbsent:false,publicVisual:input.purpose==="public-visual"});
  if(!baseline.terminationProtection)fail("production_frontend_termination_protection_required");
  const {lambdas,distributions}=readFrontendResources(call,baseline);
  const publicFunction=Object.values(lambdas).find(f=>f.FunctionName==="zoolandingpage-production-frontend-ssr");
