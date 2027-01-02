@@ -4,6 +4,10 @@ Source promotion and production activation are separate operations. The private
 production profile remains closed until its actual backend owners, artifact and
 reviewed native inventory are available.
 
+## Retired domain in shared public releases
+
+The shared public visual release requires the disabled public distribution in both stack templates and the native configuration. The stack must have no THN DNS writers or admin distribution. The historical zone lookup must return the explicit missing-zone response. Any other error or a reappearing zone stops the operation. The review binds that state to the snapshot and checks it again after execution. Private and certificate operations still require their original live-zone checks.
+
 ## Exact source-only selector
 
 `INFRA_PRODUCTION_PROMOTION_SELECTION_JSON` is a closed flat JSON object:
