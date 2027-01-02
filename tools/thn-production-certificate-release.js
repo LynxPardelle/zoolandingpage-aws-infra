@@ -190,6 +190,36 @@ function readDns(call){
  }
  fail("production_dns_snapshot_invalid");
 }
+// Shared public releases must prove the retired front door stays inactive.
+// Certificate and private front-door operations still require the live zone.
+function readRetiredPublicDns(call,templates,resources,publicConfig){
+ const invalid=()=>fail("production_retired_zone_state_invalid");
+ const host="thehairnarrative.com";
+ if(publicConfig.DistributionConfig?.Enabled!==false||!same(publicConfig.DistributionConfig.Aliases?.Items,[host]))invalid();
+ for(const stage of ["Original","Processed"]){
+  const entries=Object.entries(templates[stage]?.Resources||{});
+  const retired=entries.filter(([,r])=>r.Type==="AWS::CloudFront::Distribution"&&
+    r.Properties?.DistributionConfig?.Aliases?.some(alias=>alias===host||alias===HOST));
+  if(retired.length!==1)invalid();
+  const [id,r]=retired[0],config=r.Properties.DistributionConfig;
+  if(config.Enabled!==false||!same(config.Aliases,[host])||
+    !resources.some(ref=>ref.LogicalResourceId===id&&ref.ResourceType===r.Type&&ref.PhysicalResourceId===THN_PUBLIC_DISTRIBUTION))invalid();
+  for(const [name,resource] of entries){
+   if(/^(ThnProductionAdminAlias|FrontendAliasUpsertThehairnarrative)/i.test(name))invalid();
+   if(/^(AWS::Route53::|AWS::CloudFormation::CustomResource|Custom::)/.test(resource.Type)){
+    const definition=JSON.stringify(resource.Properties||{});
+    if(definition.includes(ZONE)||definition.toLowerCase().includes(host))invalid();
+   }
+  }
+ }
+ try{call("lookup","route53","get-hosted-zone",{Id:ZONE});}
+ catch(error){
+  if(error.message!=="production_aws_route53_get_hosted_zone_failed"||error.causeCode!=="NoSuchHostedZone"||error.cliExitCode!==254)throw error;
+  return {zoneState:"retired",host};
+ }
+ invalid();
+}
+const THN_PUBLIC_DISTRIBUTION="EC4GODNMXFG7N";
 function readProductionBaseline(call,options={certificateAbsent:true,adminMustAbsent:true}){
  const response=call("lookup","cloudformation","describe-stacks",{StackName:STACK});
  if(response.Stacks?.length!==1)fail("production_stack_snapshot_invalid");
@@ -200,11 +230,16 @@ function readProductionBaseline(call,options={certificateAbsent:true,adminMustAb
  const resourceResponse=call("lookup","cloudformation","list-stack-resources",{StackName:s.StackId});
  if(resourceResponse.NextToken)fail("production_resource_snapshot_incomplete");
  const resources=identities(resourceResponse.StackResourceSummaries);
- const zone=call("lookup","route53","get-hosted-zone",{Id:ZONE}).HostedZone;
- if(zone?.Id!==`/hostedzone/${ZONE}`||zone.Name!=="thehairnarrative.com."||zone.Config?.PrivateZone!==false)fail("production_zone_invalid");
- const dns=readDns(call);if(options.adminMustAbsent&&dns.some(r=>r.Name.replace(/\.$/,"")===HOST))fail("production_admin_dns_conflict");
- const publicConfig=call("lookup","cloudfront","get-distribution-config",{Id:"EC4GODNMXFG7N"});
+ const publicConfig=call("lookup","cloudfront","get-distribution-config",{Id:THN_PUBLIC_DISTRIBUTION});
  if(!same(publicConfig.DistributionConfig?.Aliases?.Items,["thehairnarrative.com"]))fail("production_public_distribution_invalid");
+ let dns;
+ if(options.publicVisual===true&&options.certificateAbsent===false&&options.adminMustAbsent===false){
+  dns=readRetiredPublicDns(call,templates,resources,publicConfig);
+ }else{
+  const zone=call("lookup","route53","get-hosted-zone",{Id:ZONE}).HostedZone;
+  if(zone?.Id!==`/hostedzone/${ZONE}`||zone.Name!=="thehairnarrative.com."||zone.Config?.PrivateZone!==false)fail("production_zone_invalid");
+  dns=readDns(call);if(options.adminMustAbsent&&dns.some(r=>r.Name.replace(/\.$/,"")===HOST))fail("production_admin_dns_conflict");
+ }
  const trust={};
  for(const [kind,arn] of Object.entries({...roles,base:BASE_ROLE})){trust[kind]=rolePolicySnapshot((...args)=>call("lookup",...args),arn);if(kind!=="base")assertCdkTrust(trust[kind].trust,kind==="cfn-exec");}
  const bucket={Bucket:ASSET_BUCKET,ExpectedBucketOwner:ACCOUNT};
@@ -334,6 +369,8 @@ if(require.main===module){
 
 module.exports.productionClients=productionClients;
 module.exports.readProductionBaseline=readProductionBaseline;
+module.exports.readRetiredPublicDns=readRetiredPublicDns;
+module.exports.THN_PUBLIC_DISTRIBUTION=THN_PUBLIC_DISTRIBUTION;
 module.exports.baselineDigest=baselineDigest;
 module.exports.verifyVersionedTemplate=verifyVersionedTemplate;
 module.exports.waitPreview=waitPreview;
